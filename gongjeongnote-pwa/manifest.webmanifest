@@ -1,0 +1,82 @@
+{
+  "id": "./",
+  "name": "공정노트 견적서 — 모바일 견적서",
+  "short_name": "공정노트 견적서",
+  "description": "안드로이드 현장에서 바로 쓰는 모바일 견적서. 공종·품목 선택, 수량·단가 자동계산, 부가세 별도·포함·미적용, 고객용 PDF·공유, PRO 6종(무제한 저장·원가분석·자동견적·계약서·현장관리·브랜드). 데이터는 기기에만 저장됩니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
+  "background_color": "#F4F6F9",
+  "theme_color": "#1D4ED8",
+  "categories": [
+    "business",
+    "productivity",
+    "finance"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "견적함",
+      "short_name": "견적함",
+      "url": "./index.html#/list",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "새 견적 작성",
+      "short_name": "작성",
+      "url": "./index.html#/edit",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "고객용 미리보기·PDF",
+      "short_name": "미리보기",
+      "url": "./index.html#/preview",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

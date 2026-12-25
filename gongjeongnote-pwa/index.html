@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1D4ED8">
+  <meta name="description" content="공정노트 — 안드로이드 현장에서 바로 쓰는 모바일 견적서(PWA). 공종·품목 선택, 수량·단가 자동계산, 부가세 별도·포함·미적용, 고객용 PDF·공유, PRO 6종(무제한 저장·원가분석·자동견적·계약서·현장관리·브랜드), 계정·백업·기기 이관. 데이터는 기기에만 저장(서버 전송 0건).">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="공정노트 견적서">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>공정노트 견적서 — 모바일 견적서 PWA v2</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+<div id="app-shell">
+  <header class="appbar">
+    <div class="ab-l">
+      <span class="ab-mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><rect x="1.5" y="1.5" width="6" height="6" rx="1.2" stroke="#fff" stroke-width="1.6"/><path d="M10 11.5l2.2 2.2 4-4.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 4.5h5.5M10 8h3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+      <span class="ab-name">공정노트</span>
+      <span class="ab-ver">v2</span>
+      <span class="ab-ent" id="ab-ent-badge" data-testid="ab-ent-badge" hidden>PRO</span>
+    </div>
+    <div class="ab-r">
+      <button type="button" class="install-btn" id="install-btn" data-action="install-btn" data-testid="install-btn" aria-label="홈 화면에 앱 설치">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3v8.5M6.5 8.5L10 12l3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 14.5v1.5h12v-1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span>앱 설치</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app">
+    <section id="view-list" class="view" data-view="list" hidden aria-label="견적함"></section>
+    <section id="view-edit" class="view" data-view="edit" hidden aria-label="견적서 작성"></section>
+    <section id="view-preview" class="view" data-view="preview" hidden aria-label="고객용 견적서 미리보기"></section>
+    <section id="view-pro" class="view" data-view="pro" hidden aria-label="PRO 기능"></section>
+    <section id="view-account" class="view" data-view="account" hidden aria-label="계정과 설정"></section>
+  </main>
+
+  <nav class="tabbar" aria-label="주요 화면">
+    <button type="button" class="tb" data-nav="list" data-testid="tab-list" aria-label="견적함">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M6 7.5h8M6 10.5h8M6 13.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>견적함</span>
+      <span class="tb-badge" id="tb-slot-badge" hidden>0</span>
+    </button>
+    <button type="button" class="tb" data-nav="edit" data-testid="tab-edit" aria-label="견적서 작성">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 16.5h3.2l8.6-8.6-3.2-3.2L4 13.3v3.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11.4 5.9l2.7 2.7" stroke="currentColor" stroke-width="1.6"/><path d="M11 16.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>작성</span>
+    </button>
+    <button type="button" class="tb" data-nav="preview" data-testid="tab-preview" aria-label="고객용 미리보기와 PDF">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5V2.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9.5h4.5M8 12.5h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span>공유·PDF</span>
+    </button>
+    <button type="button" class="tb" data-nav="pro" data-testid="tab-pro" aria-label="PRO 기능">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="4" y="9" width="12" height="8.5" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M6.8 9V6.6a3.2 3.2 0 016.4 0V9" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="13.2" r="1.2" fill="currentColor"/></svg>
+      <span>PRO</span>
+    </button>
+    <button type="button" class="tb" data-nav="account" data-testid="tab-account" aria-label="계정과 설정">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="7" r="3.2" stroke="currentColor" stroke-width="1.6"/><path d="M3.8 17c.7-2.9 3.1-4.3 6.2-4.3s5.5 1.4 6.2 4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <span>설정</span>
+    </button>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite" data-testid="toast"></div>
+  <div id="sheet-root"></div>
+  <div id="modal-root"></div>
+</div>
+
+<div id="print-doc" aria-hidden="true"></div>
+
+<noscript>공정노트 모바일 견적서는 JavaScript가 필요합니다. 데이터는 기기에만 저장되며 서버로 전송되지 않습니다.</noscript>
+
+<script src="./js/master-data.js" defer></script>
+<script src="./js/calc.js" defer></script>
+<script src="./js/store.js" defer></script>
+<script src="./js/entitlement.js" defer></script>
+<script src="./js/account.js" defer></script>
+<script src="./js/backup.js" defer></script>
+<script src="./js/app.js" defer></script>
+</body>
+</html>
