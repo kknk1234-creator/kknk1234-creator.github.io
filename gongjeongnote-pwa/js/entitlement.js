@@ -21,6 +21,15 @@
   var KEY = 'gjn.pwa.v1.entitlement';
   var GRACE_DAYS = 7;
   var DEMO_DAYS = 30;
+  /* 운영 설정 — 무료 체험 일수(기기당 1회)와 구매 링크는 여기만 고치면 된다 */
+  var TRIAL_DAYS = 30;
+  var PRICE_LABEL = 'PRO 30일 9,000원';
+  var PURCHASE_URL = '';   // 판매 페이지 주소를 넣으면 '이용권 구매' 버튼이 나타난다
+  var TRIAL_KEY = 'gjn.pwa.v1.trial';
+  /* 이용권 코드 검증용 공개키 (서명용 비밀키는 저장소에 절대 넣지 않는다) */
+  var LICENSE_PUBLIC_JWK = {"kty": "EC", "crv": "P-256", "x": "FUklUyoNEwUpfTl62WYGor3qgOJ6_1cR7NWJyk2p3xk", "y": "Agbj_NioKAwBzsdkBEHe8VDUpnHF07Ga2WThiwL7iuo"};
+  /* 시뮬레이터·데모·로컬 웹훅은 개발 PC(localhost)에서만 동작한다 */
+  var IS_REVIEW = /^(localhost|127\.0\.0\.1|\[::1\])$/.test((global.location && global.location.hostname) || '');
   var MAX_PROCESSED = 200;
   var DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -35,7 +44,9 @@
   var PLAN_LABEL = {
     pro_monthly: 'PRO 월간',
     pro_yearly: 'PRO 연간',
-    demo: '검수용 데모 PRO'
+    demo: '검수용 데모 PRO',
+    trial: '무료 체험',
+    pro_pass: 'PRO 이용권'
   };
 
   function lsGet(k) { try { return global.localStorage.getItem(k); } catch (e) { return null; } }
@@ -66,6 +77,7 @@
       graceEndsAt: null,
       source: null,       // 'simulation' | 'webhook' | 'demo' | null
       demo: false,
+      licenseCode: null,
       updatedAt: null,
       lastEventId: null,
       lastEventType: null,
@@ -87,6 +99,9 @@
     if (STATES.indexOf(s.status) === -1) s.status = 'free';
     if (!s.processed || typeof s.processed !== 'object') s.processed = {};
     if (!Array.isArray(s.transitions)) s.transitions = [];
+    // 운영 주소에서는 체험·이용권 코드로 켠 PRO만 인정 (이전 시뮬레이터로 켠 상태는 무료로 되돌림)
+    if (!IS_REVIEW && (s.status === 'pro_active' || s.status === 'pro_past_due') &&
+        s.source !== 'trial' && s.source !== 'license') return d;
     return s;
   }
 
@@ -331,6 +346,83 @@
     });
   }
 
+  /* ── 무료 체험 (기기당 1회 · 카드 등록 없음) ── */
+  function trialUsed() { return !!lsGet(TRIAL_KEY); }
+  function canStartTrial() {
+    ensure();
+    return !trialUsed() && !isPro() && state.source !== 'license';
+  }
+  function startTrial() {
+    if (!canStartTrial()) return { ok: false, error: '무료 체험은 기기당 한 번만 사용할 수 있습니다.' };
+    var now = iso(Date.now());
+    if (!lsSet(TRIAL_KEY, now)) return { ok: false, error: '브라우저 저장소를 사용할 수 없어 체험을 시작하지 못했습니다.' };
+    activate('trial', 'trial', now, addDaysISO(now, TRIAL_DAYS), '무료 체험 시작');
+    return { ok: true, state: state };
+  }
+  function activate(plan, source, start, end, reason) {
+    var from = state.status;
+    state.status = 'pro_active';
+    state.plan = plan;
+    state.source = source;
+    state.demo = false;
+    state.periodStart = start;
+    state.periodEnd = end;
+    state.graceEndsAt = null;
+    state.updatedAt = iso(Date.now());
+    recordTransition(from, 'pro_active', reason);
+    persist();
+  }
+
+  /* ── 이용권 코드: GJN1.<payload>.<서명> · ECDSA P-256 · 만료일은 발급 때 고정 ── */
+  function b64uToBytes(t) {
+    var bin = global.atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function verifyLicense(raw) {
+    var BAD = '이용권 코드가 올바르지 않습니다. 받은 코드를 전체 복사해 붙여넣어 주세요.';
+    var code = String(raw || '').replace(/\s+/g, '');
+    var m = /^GJN1\.([\w-]+)\.([\w-]+)$/.exec(code);
+    if (!m) return Promise.resolve({ ok: false, error: BAD });
+    if (!global.crypto || !global.crypto.subtle) return Promise.resolve({ ok: false, unavailable: true, error: '이 브라우저에서는 코드를 확인할 수 없습니다. 크롬 최신 버전에서 열어 주세요.' });
+    var alg = { name: 'ECDSA', namedCurve: 'P-256' };
+    return global.crypto.subtle.importKey('jwk', LICENSE_PUBLIC_JWK, alg, false, ['verify']).then(function (key) {
+      return global.crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64uToBytes(m[2]), new TextEncoder().encode('GJN1.' + m[1]));
+    }).then(function (valid) {
+      if (!valid) return { ok: false, error: BAD };
+      var p = JSON.parse(new TextDecoder().decode(b64uToBytes(m[1])));
+      if (!p || !p.i || parseISO(p.s) === null || parseISO(p.e) === null) return { ok: false, error: BAD };
+      return { ok: true, code: code, payload: p };
+    }).catch(function () { return { ok: false, error: BAD }; });
+  }
+  function redeemLicense(raw) {
+    return verifyLicense(raw).then(function (r) {
+      if (!r.ok) return r;
+      ensure();
+      var end = parseISO(r.payload.e);
+      if (end <= Date.now()) return { ok: false, error: '사용 기간이 끝난 이용권 코드입니다.' };
+      if (state.source === 'license' && isPro() && end <= parseISO(state.periodEnd)) {
+        return { ok: false, error: '이미 같거나 더 긴 이용권이 적용되어 있습니다.' };
+      }
+      state.licenseCode = r.code;
+      state.lastEventId = r.payload.i;
+      activate('pro_pass', 'license', r.payload.s, r.payload.e, '이용권 코드 적용');
+      return { ok: true, state: state };
+    });
+  }
+  /** 앱 시작 시 저장된 코드를 다시 검증 — 저장값만 바꿔 만든 이용권은 해제 */
+  function recheckLicense() {
+    ensure();
+    if (state.source !== 'license' || state.status !== 'pro_active') return Promise.resolve(false);
+    return verifyLicense(state.licenseCode).then(function (r) {
+      if (r.unavailable) return false;
+      if (r.ok && r.payload.e === state.periodEnd) return false;
+      reset();
+      return true;
+    });
+  }
+
   /** 무료 3건 초과 보존 규칙: 저장 순서 index가 3 이상이면 무료에서 읽기 전용 */
   function accessForIndex(index, freeLimit) {
     var limit = typeof freeLimit === 'number' ? freeLimit : 3;
@@ -349,23 +441,33 @@
     tick: tick,
     statusLabel: statusLabel,
     planLabel: planLabel,
-    handleWebhook: handleWebhook,
-    buildSimPayload: buildSimPayload,
-    simulate: simulate,
-    enableDemo: enableDemo,
-    disableDemo: disableDemo,
-    reset: reset,
+    IS_REVIEW: IS_REVIEW,
+    TRIAL_DAYS: TRIAL_DAYS,
+    PRICE_LABEL: PRICE_LABEL,
+    PURCHASE_URL: PURCHASE_URL,
+    canStartTrial: canStartTrial,
+    startTrial: startTrial,
+    redeemLicense: redeemLicense,
+    recheckLicense: recheckLicense,
     computeSignature: computeSignature,
     verifySignature: verifySignature,
-    accessForIndex: accessForIndex,
+    accessForIndex: accessForIndex
+  };
+  if (IS_REVIEW) {
+    API.handleWebhook = handleWebhook;
+    API.buildSimPayload = buildSimPayload;
+    API.simulate = simulate;
+    API.enableDemo = enableDemo;
+    API.disableDemo = disableDemo;
+    API.reset = reset;
     /** 테스트·검수용 시간 이동(저장된 시각을 과거로) — 실제 시계는 건드리지 않음 */
-    __setStateForTest: function (patch) {
+    API.__setStateForTest = function (patch) {
       ensure();
       Object.keys(patch || {}).forEach(function (k) { state[k] = patch[k]; });
       persist();
       return state;
-    }
-  };
+    };
+  }
 
   global.GJN_ENTITLEMENT = API;
 })(typeof window !== 'undefined' ? window : this);

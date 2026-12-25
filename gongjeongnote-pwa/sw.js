@@ -2,7 +2,7 @@
  * 캐시 전략: 앱 셸 파일은 캐시 우선(cache-first), 없으면 네트워크 → 캐시 저장.
  * 새 버전 배포 시 CACHE_NAME을 올리면 이전 캐시가 activate에서 삭제됩니다.
  * 모든 경로는 상대 경로(./) — GitHub Pages 서브패스(/gongjeongnote-pwa/)에서도 그대로 동작합니다. */
-var CACHE_NAME = 'gongjeongnote-pwa-v2';
+var CACHE_NAME = 'gongjeongnote-pwa-v2-2';
 var APP_SHELL = [
   './',
   './index.html',

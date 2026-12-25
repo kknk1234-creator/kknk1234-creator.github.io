@@ -133,6 +133,11 @@
   /* ───────────────────────── 이용권(Entitlement) 헬퍼 ───────────────────────── */
   function isPro() { return ENT.isPro(); }
 
+  function trialBtnHtml(testid) {
+    return ENT.canStartTrial()
+      ? '<button type="button" class="btn primary block" data-action="start-trial" data-testid="' + testid + '">' + ENT.TRIAL_DAYS + '일 무료 체험 시작</button>' : '';
+  }
+
   function quoteIndex(id) { return state.ids.indexOf(id); }
   function isQuoteLocked(id) { return !isPro() && quoteIndex(id) >= FREE_LIMIT; }
 
@@ -147,7 +152,7 @@
     var s = state.ent || ENT.get();
     if (isPro()) {
       badge.hidden = false;
-      badge.textContent = s.demo ? 'PRO · 검수용' : 'PRO';
+      badge.textContent = s.demo ? 'PRO · 검수용' : (s.plan === 'trial' ? 'PRO 체험' : 'PRO');
       badge.className = 'ab-ent on' + (s.demo ? ' demo' : '');
     } else {
       badge.hidden = true;
@@ -558,7 +563,7 @@
         '</div>' +
         '<div class="slot-bar" style="margin-top:8px">' +
           '<span class="pill ' + (pro ? 'green' : (full ? 'amber' : 'blue')) + '">' +
-            (pro ? (state.ent.demo ? 'PRO 활성 (검수용 데모) · 무제한 저장' : 'PRO 활성 · 무제한 저장') :
+            (pro ? (state.ent.demo ? 'PRO 활성 (검수용 데모) · 무제한 저장' : (state.ent.plan === 'trial' ? 'PRO 무료 체험 중 · 무제한 저장' : 'PRO 활성 · 무제한 저장')) :
               (full ? '무료 슬롯 가득 참 · 4건 이상은 PRO' : '무료 저장 ' + count + '/3 · ' + (FREE_LIMIT - count) + '건 더 저장 가능')) +
           '</span>' +
         '</div>' +
@@ -1720,7 +1725,7 @@
       ? '<section class="card card-pad" data-testid="pro-status-card"><div class="card-title">이용권 상태 <span class="pill green">' + esc(ENT.statusLabel()) + (state.ent.demo ? ' · 검수용 데모' : '') + '</span></div>' +
         '<p class="card-desc">PRO 6종이 실제로 작동합니다' + (state.ent.periodEnd ? (' · ' + (state.ent.demo ? '검수용 만료' : '이용 만료') + ' ' + fmtD(state.ent.periodEnd)) : '') + ' · <button type="button" class="link-btn" data-action="go-account" data-testid="go-account-link">설정에서 이용권 상태·백업 관리</button></p></section>'
       : '<section class="card card-pad" data-testid="pro-status-card"><div class="card-title">이용권 상태 <span class="pill grey">무료</span></div>' +
-        '<p class="card-desc">무료로 견적 작성·PDF 공유·3분 빠른 견적을 사용할 수 있고, PRO 6종은 미리보기로 보여드립니다. <button type="button" class="link-btn" data-action="go-account" data-testid="go-account-link">설정에서 이용권 상태·검수 시뮬레이터 보기</button></p></section>';
+        '<p class="card-desc">무료로 견적 작성·PDF 공유·3분 빠른 견적을 사용할 수 있고, PRO 6종은 미리보기로 보여드립니다. <button type="button" class="link-btn" data-action="go-account" data-testid="go-account-link">이용권 코드 입력</button></p>' + (ENT.canStartTrial() ? '<div class="form-foot">' + trialBtnHtml('trial-start-pro') + '</div><p class="tiny muted" style="margin-top:6px">카드 등록 없음 · 기간이 끝나면 자동으로 무료로 돌아가고 요금은 청구되지 않습니다.</p>' : '') + '</section>';
 
     return '' +
       '<div class="view-head"><div><div class="kicker">공정노트 PRO</div><h1>PRO 기능</h1><div class="sub">' + (pro ? 'PRO 활성 — 6종 모두 실제로 저장·편집·출력됩니다' : '잠긴 기능도 모두 실제 화면으로 미리 볼 수 있습니다') + '</div></div></div>' +
@@ -1731,8 +1736,7 @@
         '<p>무제한 저장 · 원가·순이익 분석 · 공종별 자동 견적 · 계약서·하자보증서 · 고객·현장·공정사진 관리 · 업체 로고·브랜드 적용</p>' +
       '</section>' +
       '<div class="pro-grid">' + cards + '</div>' +
-      (pro ? '<div class="note-box">이용권은 <b>js/entitlement.js</b> 상태 머신으로 관리됩니다. 결제·정산은 결제 측(클로드 협의 규격)에서 처리하고 이 앱은 승인된 이용권 상태만 반영합니다.</div>'
-           : '<div class="note-box">지금은 <b>무료 · 미리보기 단계</b>입니다. 미리보기는 모두 열리며, 실제 적용·저장·내보내기 버튼은 PRO로 잠겨 있습니다. (검수용 체험은 설정 → 이용권 상태에서 전환 · 실결제 없음)</div>');
+      (pro ? '' : '<div class="note-box">미리보기는 모두 열리며, 실제 적용·저장·내보내기는 무료 체험 또는 이용권으로 열립니다.</div>');
   }
 
   /* ── 무료: v1 미리보기 6종 (잠금 유지) ── */
@@ -1755,7 +1759,7 @@
         '</div>' +
         body +
         '<div class="pro-lockbar">' +
-          '<p><b>미리보기 화면</b>입니다. 실제 적용·저장·내보내기는 PRO 기능으로 열립니다. (현재 결제·과금 없음)</p>' +
+          '<p><b>미리보기 화면</b>입니다. 실제 적용·저장·내보내기는 PRO 기능으로 열립니다.</p>' +
           '<button type="button" class="btn locked" data-action="pro-lock" data-feature="' + esc(f.title) + '" data-testid="pro-lock-' + key + '">' + ICON.lock + '<span>' + f.lock + '</span></button>' +
         '</div>' +
       '</div>';
@@ -2504,7 +2508,6 @@
     var user = state.account;
     var acct = state.acct;
     var bk = state.backup;
-    var evCount = Object.keys(s.processed || {}).length;
 
     // ── 계정 카드
     var acctBody = '';
@@ -2562,25 +2565,26 @@
         (acct.error ? '<div class="check-line bad" data-testid="acct-error" style="margin-top:8px">' + esc(acct.error) + '</div>' : '') +
         (acct.info ? '<div class="check-line" data-testid="acct-info" style="margin-top:8px">' + esc(acct.info) + '</div>' : '') +
         acctBody +
-        '<div class="note-box">무료 클라우드(Supabase·Firebase 등) 로그인·동기화는 <b>js/account.js의 SyncAdapter</b> 1개 파일만 교체하면 연결됩니다 (외부 서비스 가입은 대표 승인 전 미진행).</div>' +
       '</section>' +
 
       // 이용권
       '<section class="card card-pad" data-testid="ent-card">' +
         '<div class="card-title">이용권 상태 <span class="pill ' + entStatusCls() + '" data-testid="ent-status">' + esc(ENT.statusLabel()) + (s.demo ? ' · 검수용' : '') + '</span></div>' +
         '<div class="ent-rows">' +
-          '<div class="ent-row"><span>상태 코드</span><b class="num" data-testid="ent-status-code">' + esc(s.status) + '</b></div>' +
-          '<div class="ent-row"><span>플랜</span><b>' + esc(ENT.planLabel()) + '</b></div>' +
+          (ENT.IS_REVIEW ? '<div class="ent-row"><span>상태 코드</span><b class="num" data-testid="ent-status-code">' + esc(s.status) + '</b></div>' : '') +
+          '<div class="ent-row"><span>플랜</span><b data-testid="ent-plan">' + esc(ENT.planLabel()) + '</b></div>' +
           '<div class="ent-row"><span>이용 기간</span><b class="num">' + (s.periodStart ? fmtD(s.periodStart) : '-') + ' ~ ' + (s.periodEnd ? fmtD(s.periodEnd) : '-') + '</b></div>' +
-          '<div class="ent-row"><span>유예기간 종료</span><b class="num">' + (s.graceEndsAt ? fmtDT(s.graceEndsAt) : '-') + '</b></div>' +
-          '<div class="ent-row"><span>출처</span><b>' + esc(s.source || '-') + '</b></div>' +
-          '<div class="ent-row"><span>처리된 이벤트</span><b class="num">' + evCount + '건</b></div>' +
         '</div>' +
+        (ENT.canStartTrial() ? '<div class="form-foot">' + trialBtnHtml('trial-start-account') + '</div>' : '') +
+        '<div class="field" style="margin-top:10px"><label for="license-code">이용권 코드</label><input class="input" id="license-code" data-testid="license-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GJN1. 으로 시작하는 코드 붙여넣기"></div>' +
+        (state.licenseError ? '<div class="check-line bad" data-testid="license-error" role="alert" style="margin-top:8px">' + esc(state.licenseError) + '</div>' : '') +
+        '<div class="form-foot"><button type="button" class="btn soft block" data-action="redeem-license" data-testid="license-submit">코드 적용</button></div>' +
+        (ENT.PURCHASE_URL ? '<div class="form-foot"><a class="btn block" href="' + esc(ENT.PURCHASE_URL) + '" target="_blank" rel="noopener" data-testid="purchase-link">' + esc(ENT.PRICE_LABEL) + ' · 이용권 구매</a></div>' : '') +
         '<div class="note-box">진행 중인 견적 수는 <b>' + state.ids.length + '건</b> — 무료 전환 시 앞의 3건만 편집되고 4건 이상은 <b>삭제하지 않고 읽기 전용으로 보존</b>됩니다. 기간 만료는 앱을 열 때와 30초마다 자동 확인합니다.</div>' +
       '</section>' +
 
       // 검수용 시뮬레이터
-      '<section class="card card-pad sim-card" data-testid="sim-box">' +
+      (!ENT.IS_REVIEW ? '' : '<section class="card card-pad sim-card" data-testid="sim-box">' +
         '<div class="card-title">이용권 전환 시뮬레이터 <span class="pill amber" data-testid="sim-badge">검수용 · 시뮬레이션 (실결제 아님)</span></div>' +
         '<p class="card-desc">결제 승인·실패·환불·만료 웹훅을 표준 페이로드로 만들어 상태 머신에 적용합니다. 실제 결제·과금은 없습니다.</p>' +
         '<div class="sim-grid">' +
@@ -2592,7 +2596,7 @@
           '<button type="button" class="btn danger" data-action="sim-event" data-kind="reset" data-testid="sim-reset">무료로 초기화</button>' +
         '</div>' +
         '<div class="tiny muted" style="margin-top:6px" data-testid="sim-last-event">' + (s.lastEventId ? ('마지막 이벤트: ' + esc(s.lastEventType || '-') + ' · ' + esc(s.lastEventId)) : '아직 처리된 시뮬레이션 이벤트가 없습니다.') + '</div>' +
-      '</section>' +
+      '</section>') +
 
       // 백업 · 복구
       '<section class="card card-pad" data-testid="backup-card">' +
@@ -2819,7 +2823,8 @@
             '<p>무료 버전은 견적서를 <b>3건까지</b> 저장할 수 있습니다. <b>4건 이상 저장은 PRO 기능</b>입니다.</p>' +
             '<p class="tiny muted" style="margin-top:6px">기존 견적서를 수정하거나 삭제하면 무료 저장 슬롯이 비워집니다.</p>' +
             '<div class="modal-actions">' +
-              '<button type="button" class="btn primary" data-action="go-pro-unlimited" data-testid="pro-modal-preview-btn">PRO 무제한 저장 미리보기</button>' +
+              trialBtnHtml('trial-start-limit') +
+              '<button type="button" class="btn soft" data-action="go-pro-unlimited" data-testid="pro-modal-preview-btn">PRO 무제한 저장 미리보기</button>' +
               '<button type="button" class="btn" data-action="close-modal" data-testid="pro-modal-close">닫기</button>' +
             '</div>' +
           '</div>' +
@@ -2834,10 +2839,11 @@
             '<div class="modal-ico">' + ICON.lock + '</div>' +
             '<h2>PRO 기능입니다</h2>' +
             '<p><b>' + esc(m.feature || 'PRO 기능') + '</b>은(는) 현재 <b>무료 이용 상태</b>라 잠겨 있습니다. 실제 적용·저장·내보내기는 PRO 활성 시 열립니다.</p>' +
-            '<p class="tiny muted" style="margin-top:6px">검수용 체험은 <b>설정 → 이용권 전환 시뮬레이터</b>에서 PRO 상태를 켜서 확인할 수 있습니다 (실결제 아님).</p>' +
+            (ENT.canStartTrial() ? '<p class="tiny muted" style="margin-top:6px">카드 등록 없이 ' + ENT.TRIAL_DAYS + '일 동안 PRO 전체를 써볼 수 있습니다.</p>' : '') +
             '<div class="modal-actions">' +
-              '<button type="button" class="btn soft" data-action="go-account" data-testid="lock-modal-go-account">이용권 상태 · 검수 시뮬레이터</button>' +
-              '<button type="button" class="btn primary" data-action="close-modal" data-testid="lock-modal-close">확인</button>' +
+              trialBtnHtml('trial-start-lock') +
+              '<button type="button" class="btn soft" data-action="go-account" data-testid="lock-modal-go-account">이용권 코드 입력</button>' +
+              '<button type="button" class="btn" data-action="close-modal" data-testid="lock-modal-close">닫기</button>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -3150,13 +3156,30 @@
       case 'acct-reset-request': doAcctResetRequest(); break;
       case 'acct-reset-confirm': doAcctResetConfirm(); break;
       // 이용권
+      case 'start-trial': {
+        var tr = ENT.startTrial();
+        state.ent = ENT.get();
+        state.modal = null; renderModal();
+        toast(tr.ok ? ENT.TRIAL_DAYS + '일 무료 체험을 시작했습니다 · ' + fmtD(state.ent.periodEnd) + '까지' : tr.error);
+        render();
+        break;
+      }
+      case 'redeem-license':
+        ENT.redeemLicense(($('license-code') || {}).value).then(function (r) {
+          state.ent = ENT.get();
+          state.licenseError = r.ok ? '' : r.error;
+          if (r.ok) toast('PRO 이용권이 적용되었습니다 · ' + fmtD(state.ent.periodEnd) + '까지');
+          render();
+        });
+        break;
       case 'demo-pro-toggle':
+        if (!ENT.IS_REVIEW) break;
         if (ENT.get().demo) { ENT.disableDemo(); toast('검수용 데모 PRO를 껐습니다 — 무료로 전환 (검수용)'); }
         else { ENT.enableDemo(); toast('검수용 데모 PRO를 켰습니다 (실결제 아님 · 30일)'); }
         state.ent = ENT.get();
         render();
         break;
-      case 'sim-event': simEvent(t.dataset.kind); break;
+      case 'sim-event': if (ENT.IS_REVIEW) simEvent(t.dataset.kind); break;
       // 백업
       case 'backup-export': doBackupExport(false); break;
       case 'backup-export-quick': doBackupExport(true); break;
@@ -3477,6 +3500,10 @@
     });
 
     updateInstallButton();
+
+    ENT.recheckLicense().then(function (revoked) {
+      if (revoked) { state.ent = ENT.get(); render(); }
+    });
 
     // 이용권 자동 만료 확인(30초마다 · 탭이 다시 보일 때)
     setInterval(function () { tickEntitlement(true); }, 30000);
