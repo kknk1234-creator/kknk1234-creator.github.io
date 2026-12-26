@@ -326,11 +326,11 @@ textarea.input { min-height: 68px; padding: 9px 10px; line-height: 1.5; resize: 
 .sheet-info .k { font-size: 10px; font-weight: 700; color: #64748B; letter-spacing: 0.04em; }
 .sheet-info .v { font-size: 12px; font-weight: 700; margin-top: 1px; overflow-wrap: anywhere; }
 .sheet-table { width: 100%; border-collapse: collapse; margin-top: 13px; table-layout: fixed; }
-.sheet-table th { background: #EEF2F7; font-size: 10.5px; font-weight: 800; padding: 7px 4px; border-top: 1.5px solid #0B1220; border-bottom: 1px solid #C8D1DE; text-align: left; }
+.sheet-table th { background: #EEF2F7; font-size: 10.5px; font-weight: 800; padding: 7px 4px; border-top: 1.5px solid #0B1220; border-bottom: 1px solid #C8D1DE; text-align: left; white-space: nowrap; }
 .sheet-table th.r, .sheet-table td.r { text-align: right; }
 .sheet-table th.c, .sheet-table td.c { text-align: center; }
 .sheet-table td { font-size: 11.5px; padding: 6px 4px; border-bottom: 1px solid #E5EAF1; vertical-align: top; overflow-wrap: anywhere; }
-.sheet-table td.item-name b { display: block; font-weight: 700; font-size: 11.5px; line-height: 1.35; }
+.sheet-table td.item-name b { display: block; font-weight: 700; font-size: 11.5px; line-height: 1.35; word-break: keep-all; }
 .sheet-table td.item-name span { display: block; font-size: 10px; color: #64748B; margin-top: 1px; }
 .sheet-table tr.sec-row td { background: #F6F8FB; font-weight: 800; font-size: 11px; padding: 6px 6px; color: #1E293B; border-bottom: 1px solid #D5DDE8; }
 .sheet-table tr.sec-row td.r { font-size: 11.5px; }
@@ -344,7 +344,11 @@ textarea.input { min-height: 68px; padding: 9px 10px; line-height: 1.5; resize: 
 .sheet-pay td { font-size: 11px; padding: 5px 3px; border-bottom: 1px solid #E5EAF1; vertical-align: top; }
 .sheet-pay td.r { text-align: right; font-weight: 700; white-space: nowrap; }
 .sheet-pay td.c { text-align: center; white-space: nowrap; }
-.sheet-pay td.timing { color: #4B5563; font-size: 10.5px; }
+.sheet-pay td.timing { color: #4B5563; font-size: 10.5px; word-break: keep-all; }
+.sheet-pay td.pay-label { white-space: nowrap; }
+@media (max-width: 420px) {
+  .sheet-table th { font-size: 10px; letter-spacing: -0.03em; }
+}
 .sheet-memo { margin-top: 12px; padding: 9px 10px; background: #F7F9FC; border: 1px solid #E1E7F0; border-radius: 5px; }
 .sheet-memo .k { font-size: 10.5px; font-weight: 800; color: #1E293B; }
 .sheet-memo .v { margin-top: 2px; font-size: 11.5px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
@@ -489,6 +493,14 @@ textarea.input { min-height: 68px; padding: 9px 10px; line-height: 1.5; resize: 
   .sheet-memo { margin-top: 7px; padding: 5px 8px; }
   .sheet-memo .v { font-size: 9pt; }
   .sheet-notes { margin-top: 6px; font-size: 7.8pt; line-height: 1.45; }
+  /* 쪽나눔: 섹션 헤더 행이 페이지 맨 아래에 홀로 남지 않도록 헤더와 첫 품목(tbody.sec-group)을 묶는다 */
+  .sheet-table thead { display: table-header-group; }
+  .sheet-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .sheet-table tr.sec-row { break-after: avoid; page-break-after: avoid; }
+  .sheet-table tbody.sec-group { break-inside: avoid; page-break-inside: avoid; }
+  .sheet-summary tr, .sheet-pay tr { break-inside: avoid; page-break-inside: avoid; }
+  .sheet-block-title { break-after: avoid; page-break-after: avoid; }
+  .sheet-memo, .sheet-notes p { break-inside: avoid; page-break-inside: avoid; }
   @page { size: A4; margin: 10mm; }
 }
 

@@ -1215,22 +1215,26 @@
     var rows = '';
     calc.sections.forEach(function (sec) {
       if (!sec.count) return;
-      rows += '<tr class="sec-row"><td colspan="3">' + esc(sec.name) + '</td><td class="r num">' + comma(sec.subtotal) + '</td></tr>';
-      sec.items.forEach(function (x) {
+      var secHead = '<tr class="sec-row"><td colspan="3">' + esc(sec.name) + '</td><td class="r num">' + comma(sec.subtotal) + '</td></tr>';
+      var secRest = '';
+      sec.items.forEach(function (x, idx) {
         var it = x.item;
-        rows += '<tr>' +
+        var itemRow = '<tr>' +
           '<td class="item-name"><b>' + esc(it.name) + '</b>' + (it.spec ? '<span>' + esc(it.spec) + '</span>' : '') + '</td>' +
           '<td class="c num">' + esc(String(it.qty)) + ' ' + esc(it.unit || '') + '</td>' +
           '<td class="r num">' + comma(x.applied) + '</td>' +
           '<td class="r num">' + comma(x.amount) + '</td>' +
         '</tr>';
+        if (idx === 0) rows += '<tbody class="sec-group">' + secHead + itemRow + '</tbody>';
+        else secRest += itemRow;
       });
+      if (secRest) rows += '<tbody>' + secRest + '</tbody>';
     });
-    if (!rows) rows = '<tr><td colspan="4" style="text-align:center;color:#64748B;padding:16px 0">등록된 품목이 없습니다.</td></tr>';
+    if (!rows) rows = '<tbody><tr><td colspan="4" style="text-align:center;color:#64748B;padding:16px 0">등록된 품목이 없습니다.</td></tr></tbody>';
 
     var payRows = calc.payments.map(function (p) {
       return '<tr>' +
-        '<td><b>' + p.label + '</b></td>' +
+        '<td class="pay-label"><b>' + p.label + '</b></td>' +
         '<td class="c num">' + CALC.formatPct(p.ratio) + '</td>' +
         '<td class="r num">' + comma(p.amount) + '원</td>' +
         '<td class="timing">' + (p.active ? esc(p.timing) : '해당 없음 (비율 0%)') + '</td>' +
@@ -1257,9 +1261,9 @@
         ((proBrand && brand.account && brand.account !== STORE.BRAND_DEFAULT.account) ? '<div class="si full"><div class="k">입금 계좌</div><div class="v">' + esc(brand.account) + '</div></div>' : '') +
       '</div>' +
       '<table class="sheet-table">' +
-        '<colgroup><col style="width:47%"><col style="width:16%"><col style="width:17%"><col style="width:20%"></colgroup>' +
+        '<colgroup><col style="width:50%"><col style="width:13%"><col style="width:15%"><col style="width:22%"></colgroup>' +
         '<thead><tr><th>품명 / 규격</th><th class="c">수량</th><th class="r">단가(원)</th><th class="r">공급가액(원)</th></tr></thead>' +
-        '<tbody>' + rows + '</tbody>' +
+        rows +
       '</table>' +
       '<table class="sheet-summary">' +
         '<tr><td>공급가액</td><td class="r num">' + comma(calc.netSupply) + '원</td></tr>' +
@@ -1269,7 +1273,7 @@
       '<div class="sheet-vat-note">' + vs.note + '</div>' +
       '<div class="sheet-block-title">지급 일정</div>' +
       '<table class="sheet-pay">' +
-        '<colgroup><col style="width:17%"><col style="width:11%"><col style="width:22%"><col style="width:50%"></colgroup>' +
+        '<colgroup><col style="width:19%"><col style="width:9%"><col style="width:20%"><col style="width:52%"></colgroup>' +
         '<tbody>' + payRows + '</tbody>' +
       '</table>' +
       (meta.memo ? '<div class="sheet-memo"><div class="k">특이사항</div><div class="v">' + esc(meta.memo) + '</div></div>' : '') +

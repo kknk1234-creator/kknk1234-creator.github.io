@@ -94,7 +94,7 @@ window.GJN_MASTER = {
           "id": "m07",
           "category": "타일",
           "name": "벽 타일 300×600",
-          "spec": "도기질·포세린",
+          "spec": "도기질",
           "unit": "㎡",
           "price": 42000,
           "isExample": true
@@ -103,7 +103,7 @@ window.GJN_MASTER = {
           "id": "m08",
           "category": "타일",
           "name": "바닥 타일 300×300",
-          "spec": "미끄럼방지",
+          "spec": "자기질, 미끄럼방지",
           "unit": "㎡",
           "price": 45000,
           "isExample": true
@@ -130,7 +130,7 @@ window.GJN_MASTER = {
           "id": "m11",
           "category": "타일",
           "name": "주방 벽 타일",
-          "spec": "300×600",
+          "spec": "300x600 도기질",
           "unit": "㎡",
           "price": 48000,
           "isExample": true
@@ -527,7 +527,7 @@ window.GJN_MASTER = {
       "id": "m07",
       "category": "타일",
       "name": "벽 타일 300×600",
-      "spec": "도기질·포세린",
+      "spec": "도기질",
       "unit": "㎡",
       "price": 42000,
       "isExample": true
@@ -536,7 +536,7 @@ window.GJN_MASTER = {
       "id": "m08",
       "category": "타일",
       "name": "바닥 타일 300×300",
-      "spec": "미끄럼방지",
+      "spec": "자기질, 미끄럼방지",
       "unit": "㎡",
       "price": 45000,
       "isExample": true
@@ -563,7 +563,7 @@ window.GJN_MASTER = {
       "id": "m11",
       "category": "타일",
       "name": "주방 벽 타일",
-      "spec": "300×600",
+      "spec": "300x600 도기질",
       "unit": "㎡",
       "price": 48000,
       "isExample": true
